@@ -20,6 +20,15 @@ bump: bump-actions
 bump-actions:
 	pinact run -u -m 1
 
+# Pins `bump` cannot move - a git dependency, an exact prerelease: says when
+# the release each waits for is out. Never edits; the swap is a commit.
+.PHONY: bump-pending
+
+bump: bump-pending
+
+bump-pending:
+	.config/pending.sh
+
 # Not adopted (yet): nursery is unstable, and the casts cost more ceremony than
 # they buy here. Advisory - see the `advisory` target.
 ADVISORY = -W clippy::nursery \

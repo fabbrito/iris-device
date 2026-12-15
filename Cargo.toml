@@ -37,7 +37,7 @@ esp-backtrace = { version = "0.21", features = ["esp32c6", "panic-handler", "pri
 esp-bootloader-esp-idf = { version = "0.7", features = ["esp32c6"] }
 esp-hal = { version = "~1.3", features = ["esp32c6", "unstable"] }
 # esp-hal 1.3 support is merged upstream (#80) but not released: pinned to that commit until 0.19
-# reaches crates.io.
+# reaches crates.io - `make upgrade` says when (.config/pending.sh).
 esp-hal-smartled = { git = "https://github.com/esp-rs/esp-hal-community", rev = "0bac6e5b5410369d6bd63e7a270efdd834670db4" }
 esp-println = { version = "0.19", default-features = false, features = [
     "esp32c6",
@@ -46,6 +46,7 @@ esp-println = { version = "0.19", default-features = false, features = [
 ] }
 # uart, not auto: the bridge is the CH343 on UART0; auto would pick USB-JTAG whenever the native
 # port is plugged in, and the bridge would see nothing.
+# Exact: a release candidate; `make upgrade` says when 1.0 is stable (.config/pending.sh).
 esp-radio = { version = "=1.0.0-rc.0", features = ["esp32c6", "wifi", "unstable"] }
 esp-rtos = { version = "0.5", features = ["esp32c6", "embassy", "esp-radio"] }
 # The web server; json for the settings and the state, ws for the live snapshots.
