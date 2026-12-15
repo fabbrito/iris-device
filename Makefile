@@ -35,7 +35,7 @@ ESP_PORT ?= rfc2217://host.docker.internal:4000?ign_set_control
 ELF = target/riscv32imac-unknown-none-elf/release/esp32-c6-rainbow
 IMAGE = target/esp32-c6-rainbow.bin
 
-.PHONY: help build image flash monitor lint advisory clean
+.PHONY: help build image flash monitor test lint advisory clean
 
 define HELP_AWK
 BEGIN {
@@ -54,7 +54,7 @@ help: ## show this help
 
 ##@ Build
 build: ## cargo build - release, the only profile the board runs
-	cargo build --release
+	cargo build -p firmware --release
 
 # One file, flashed at 0x0: espflash adds the bootloader and partition table
 # esp-hal needs. 16MB is the C6 devkit's flash.
@@ -71,14 +71,23 @@ monitor: ## serial console, Ctrl+] quits - [ESP_PORT=...]
 	pyserial-miniterm --raw --dtr 0 --rts 0 "$(ESP_PORT)" 115200
 
 ##@ Quality
-# Clippy levels live in Cargo.toml's [lints.clippy]; -D warnings is what catches
-# the rest. Clippy is not a lane: it is not fast enough to sit between you and
-# a commit. No `test`: a no_std binary has no host test harness yet.
+# The host crates' tests; the firmware has none - the board is its test.
+test: ## cargo nextest on the host - one process per test, slow ones flagged
+	cargo nextest run --workspace --exclude firmware --all-features --target $(HOST_TARGET)
+
+# Clippy levels live in Cargo.toml's [workspace.lints.clippy]; -D warnings is
+# what catches the rest. Clippy is not a lane: it is not fast enough to sit
+# between you and a commit. Two targets, as in .config/make/rust.mk.
+CLIPPY_FIRMWARE = cargo clippy -p firmware --all-features
+CLIPPY_HOST = cargo clippy --workspace --exclude firmware --all-targets --all-features --target $(HOST_TARGET)
+
 lint: check ## the commit gate lanes + clippy - read only
-	cargo clippy --all-targets --all-features -- -D warnings
+	$(CLIPPY_FIRMWARE) -- -D warnings
+	$(CLIPPY_HOST) -- -D warnings
 
 advisory: ## the lints make lint does not deny - advisory
-	cargo clippy --all-targets --all-features -- $(ADVISORY)
+	$(CLIPPY_FIRMWARE) -- $(ADVISORY)
+	$(CLIPPY_HOST) -- $(ADVISORY)
 
 clean: ## cargo clean
 	cargo clean

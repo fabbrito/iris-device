@@ -4,6 +4,8 @@
 min_version = "2026.9"
 
 [tools]
+# `make test`; not in mise's registry, so named by its release source.
+"aqua:nextest-rs/nextest/cargo-nextest" = "0.9.150"
 # Builds the flashable image only: it speaks serialport, never an rfc2217:// URL.
 "github:esp-rs/espflash" = "4.7.0"
 # Flashes over the RFC2217 bridge; pyserial's URL handlers are what reach it.

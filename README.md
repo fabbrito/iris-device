@@ -7,7 +7,8 @@ white centre and back. How to work here is `AGENTS.md`; what it is meant to be, 
 
 | Path                 | What                                                             |
 | -------------------- | ---------------------------------------------------------------- |
-| `src/main.rs`        | the firmware                                                     |
+| `crates/firmware/`   | the board's binary: LED, console                                 |
+| `crates/spiral/`     | the spiral's path, no hardware; tested on the host               |
 | `docs/`              | design, vocabulary, style                                        |
 | `.config/`           | the commit gate: lefthook lanes, make lanes, mise pins           |
 | `mise.toml`          | the build's and the board's tools; Rust is `rust-toolchain.toml` |
@@ -47,8 +48,8 @@ make monitor  # console; Ctrl+] quits, Ctrl+T Ctrl+R twice resets the board
 
 The bridge takes one connection: quit the monitor before flashing.
 
-Tune the effect with the constants at the top of `src/main.rs`: `STEP_MS` (speed), `HALF_TURNS`
-(turns from rim to centre), `BRIGHTNESS`.
+Tune the effect with the constants at the top of `crates/firmware/src/main.rs`: `STEP_MS` (speed),
+`HALF_TURNS` (turns from rim to centre), `BRIGHTNESS`.
 
 ## Quality
 
@@ -56,6 +57,7 @@ Tune the effect with the constants at the top of `src/main.rs`: `STEP_MS` (speed
 make check    # every lane over the tree, read only
 make fmt      # the same lanes, writing
 make lint     # check + clippy, warnings denied
+make test     # the host crates' tests (nextest)
 make advisory # lints not yet adopted
 ```
 

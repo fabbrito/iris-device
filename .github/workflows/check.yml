@@ -33,4 +33,4 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # image, not just build: espflash refusing the ELF is a failure too.
-      - run: make lint image
+      - run: make lint test image

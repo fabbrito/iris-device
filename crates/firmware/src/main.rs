@@ -14,10 +14,8 @@ use esp_hal::{
 };
 use esp_hal_smartled::{RmtSmartLeds, buffer_size, color_order};
 use esp_println::println;
-use smart_leds::{
-    RGB8, SmartLedsWrite, brightness, gamma,
-    hsv::{Hsv, hsv2rgb},
-};
+use smart_leds::{RGB8, SmartLedsWrite, brightness, gamma, hsv::hsv2rgb};
+use spiral::{MAX_HALF_TURNS, Mark, Spiral};
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -25,19 +23,12 @@ const LED_COUNT: usize = 1;
 /// Out of 255: the bare LED at full drive hurts to look at.
 const BRIGHTNESS: u8 = 24;
 const STEP_MS: u32 = 60;
-/// One turn is every hue `Hsv` can name.
-const TURN_STEPS: u32 = 256;
 /// Turns from the rim to the centre, and as many back out.
 const HALF_TURNS: u32 = 3;
-const HALF_STEPS: u32 = HALF_TURNS * TURN_STEPS;
-const CYCLE_STEPS: u32 = 2 * HALF_STEPS;
+const _: () = assert!(HALF_TURNS >= 1 && HALF_TURNS <= MAX_HALF_TURNS);
 const LOG_EVERY_STEPS: u32 = 16;
 /// The LED channel's tick rate; WS2812 pulse widths are counted in its ticks.
 const RMT_FREQUENCY_MHZ: u32 = 80;
-
-const _: () = assert!(HALF_STEPS > 0);
-// The cycle wraps on a whole turn, or the hue jumps where it loops.
-const _: () = assert!(CYCLE_STEPS.is_multiple_of(TURN_STEPS));
 
 #[esp_hal::main]
 fn main() -> ! {
@@ -69,42 +60,28 @@ fn main() -> ! {
         };
 
     let delay = Delay::new();
-    let mut step: u32 = 0;
+    let mut spiral = Spiral::new(HALF_TURNS);
     loop {
-        let spiral = spiral_color(step);
-        let color = hsv2rgb(spiral);
+        let hsv = spiral.color();
+        let color = hsv2rgb(hsv);
         let frame = brightness(gamma([color; LED_COUNT].into_iter()), BRIGHTNESS);
         if let Err(error) = led.write(frame) {
             panic!("LED write failed: {error:?}");
         }
 
-        if step == 0 {
-            println!("spiral: rim, heading inward");
+        match spiral.mark() {
+            Some(Mark::Rim) => println!("spiral: rim, heading inward"),
+            Some(Mark::Centre) => println!("spiral: centre (white), heading outward"),
+            None => {}
         }
-        if step == HALF_STEPS {
-            println!("spiral: centre (white), heading outward");
-        }
-        if step.is_multiple_of(LOG_EVERY_STEPS) {
+        if spiral.step().is_multiple_of(LOG_EVERY_STEPS) {
             println!(
                 "hue {:3} sat {:3} -> rgb({:3}, {:3}, {:3})",
-                spiral.hue, spiral.sat, color.r, color.g, color.b
+                hsv.hue, hsv.sat, color.r, color.g, color.b
             );
         }
 
-        step = (step + 1) % CYCLE_STEPS;
+        spiral.advance();
         delay.delay_millis(STEP_MS);
-    }
-}
-
-/// Where the spiral stands at `step`: hue the angle, saturation the radius.
-fn spiral_color(step: u32) -> Hsv {
-    assert!(step < CYCLE_STEPS);
-    // Rim at both ends of the cycle, centre halfway.
-    let radius_steps = step.abs_diff(HALF_STEPS);
-    assert!(radius_steps <= HALF_STEPS);
-    Hsv {
-        hue: (step % TURN_STEPS) as u8,
-        sat: (radius_steps * u32::from(u8::MAX) / HALF_STEPS) as u8,
-        val: u8::MAX,
     }
 }

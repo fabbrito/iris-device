@@ -1,19 +1,14 @@
-[package]
-name = "esp32-c6-rainbow"
+[workspace]
+resolver = "3"
+members = ["crates/firmware", "crates/spiral"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
 
-# A no_std, no_main binary has no test harness: without these, `cargo check
-# --all-targets` builds one and fails on the missing std.
-[[bin]]
-name = "esp32-c6-rainbow"
-path = "src/main.rs"
-test = false
-bench = false
-
-[dependencies]
+[workspace.dependencies]
 esp-backtrace = { version = "0.21", features = ["esp32c6", "panic-handler", "println"] }
 esp-bootloader-esp-idf = { version = "0.7", features = ["esp32c6"] }
 esp-hal = { version = "~1.3", features = ["esp32c6", "unstable"] }
@@ -32,10 +27,10 @@ smart-leds = "0.4"
 # Adopted rules only - what `make lint` fails on. Everything still being vetted
 # lives in `make advisory`, which is advisory: skim it, promote what earns its
 # keep, and leave the rest there.
-[lints.rust]
+[workspace.lints.rust]
 unsafe_code = "forbid"
 
-[lints.clippy]
+[workspace.lints.clippy]
 pedantic = { level = "deny", priority = -1 }
 cast_precision_loss = "allow"
 cast_possible_truncation = "allow"

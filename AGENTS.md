@@ -90,19 +90,21 @@ and the README never mention it: they stand alone and publishable.
 
 ## Proof
 
-A change is proven where it can be: the compiler, the lints, and asserts — a `const` assert for a
-relationship between constants, an `assert!` for a runtime invariant. A no_std binary has no host
-test harness; pure logic that grows past what an assert holds moves to a host-testable crate, and
-gets tests then.
+A change is proven where it can be: the compiler, the lints, asserts — a `const` assert for a
+relationship between constants, an `assert!` for a runtime invariant — and tests. Logic that needs
+no hardware lives in a host crate (`crates/spiral`) and is tested there: `make test`. The firmware
+crate only wires that logic to the board; it has no test target, so keep logic out of it.
 
 What only the board shows — the LED, the console — is checked on the board: flash, then read the
 console. Say what was seen, not what should have been.
 
 ## Rust
 
-One `no_std` binary on esp-hal. The lints deny panics, `unwrap`, `expect`, indexing and `todo`
-(`Cargo.toml`): a crash is the one deliberate failure, written as an assert or `panic!` on a
-programmer error. The style rulebook is `docs/STYLE.md`.
+A workspace: `crates/firmware`, the `no_std` binary on esp-hal, built for the board's target; every
+other crate is `no_std` logic, checked and tested for the host's (`.config/make/rust.mk`). The lints
+deny panics, `unwrap`, `expect`, indexing and `todo` (`Cargo.toml`): a crash is the one deliberate
+failure, written as an assert or `panic!` on a programmer error. The style rulebook is
+`docs/STYLE.md`.
 
 ## Commits
 

@@ -24,4 +24,9 @@ pre-commit:
     - name: cargo-check
       glob: *rust
       file_types: *file
-      run: cargo check --workspace --all-targets --all-features
+      # This repo: the firmware for the board's target, the rest for the host's
+      # (.config/make/rust.mk says why).
+      run: >-
+        cargo check -p firmware --all-features &&
+        cargo check --workspace --exclude firmware --all-targets --all-features
+        --target "$(rustc -vV | sed -n 's/^host: //p')"
