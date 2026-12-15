@@ -32,6 +32,7 @@ esp-rtos.workspace = true
 picoserve.workspace = true
 rand_core.workspace = true
 serde.workspace = true
+serde-json-core.workspace = true
 smart-leds.workspace = true
 spiral = { path = "../spiral" }
 static_cell.workspace = true

@@ -61,11 +61,12 @@ Once it joins, the page is at **http://rainbow.local/** (mDNS) on the same netwo
 prints the address (`wifi: up at ...`), for clients without mDNS. Without `.env` the firmware builds
 LED-only.
 
-| Route            | What                                                                       |
-| ---------------- | -------------------------------------------------------------------------- |
-| `GET /`          | the page: the disk, the spiral's path, where it stands, the settings       |
-| `GET /state`     | JSON: settings in force, step, cycle length, hue, saturation, RGB          |
-| `POST /settings` | JSON `{half_turns, step_ms, brightness, paused}`; 400 with a reason if not |
+| Route            | What                                                                        |
+| ---------------- | --------------------------------------------------------------------------- |
+| `GET /`          | the page: the disk, the spiral's path, where it stands, the settings        |
+| `GET /state`     | JSON: settings in force, step, cycle length, hue, saturation, RGB           |
+| `GET /ws`        | WebSocket: the same JSON, pushed each step (at most ~30/s), 4 pages at once |
+| `POST /settings` | JSON `{half_turns, step_ms, brightness, paused}`; 400 with a reason if not  |
 
 No login: anyone on the network can steer it. Settings are not saved; a reset starts from
 `spiral::Settings::DEFAULT`.

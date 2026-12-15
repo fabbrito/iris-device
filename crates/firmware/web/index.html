@@ -194,12 +194,17 @@
     const MIN_STEP_MS = 5, MAX_STEP_MS = 1000;
     const POLL_MS = 150;
     const SEND_AFTER_MS = 120;
+    const RECONNECT_MS = 2000;
+    // The board's "try again later": more pages than it feeds live.
+    const CLOSE_FULL = 1013;
 
     const $ = (id) => document.getElementById(id);
     const diskCanvas = $("disk"), pathCanvas = $("path");
     let state = null; // the board's last /state
     let pending = null; // settings sent or being edited, until the board echoes them
     let sendTimer = 0;
+    let socket = null; // the live feed, while open
+    let polling = false;
 
     // smart-leds' hsv2rgb, as the firmware runs it, so the page shows the LED's colours.
     function hsv2rgb(hue, sat, val) {
@@ -342,18 +347,44 @@
       a.half_turns === b.half_turns && a.step_ms === b.step_ms && a.brightness === b.brightness
       && a.paused === b.paused;
 
+    function setStatus(text, bad) {
+      $("status").textContent = text;
+      $("status").className = bad ? "status bad" : "status";
+    }
+
+    function receive(next, how) {
+      state = next;
+      if (pending && !sendTimer && same(pending, state.settings)) pending = null;
+      setStatus(how, false);
+      showState();
+    }
+
+    // Live: the board pushes every step over /ws. Polling /state only covers the gaps - before the
+    // socket opens, and while it is down between reconnects.
+    function connect() {
+      const ws = new WebSocket(`ws://${location.host}/ws`);
+      ws.onopen = () => {
+        socket = ws;
+      };
+      ws.onmessage = (event) => receive(JSON.parse(event.data), "live");
+      ws.onclose = (event) => {
+        socket = null;
+        if (event.code === CLOSE_FULL) setStatus("too many live pages, polling", true);
+        if (!polling) poll();
+        setTimeout(connect, RECONNECT_MS);
+      };
+    }
+
     async function poll() {
+      polling = !socket;
+      if (!polling) return;
       try {
         const response = await fetch("/state", { cache: "no-store" });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        state = await response.json();
-        if (pending && !sendTimer && same(pending, state.settings)) pending = null;
-        $("status").textContent = "live";
-        $("status").className = "status";
-        showState();
+        const next = await response.json();
+        if (!socket) receive(next, "polling, live feed reconnecting");
       } catch (error) {
-        $("status").textContent = `board unreachable (${error.message})`;
-        $("status").className = "status bad";
+        setStatus(`board unreachable (${error.message})`, true);
       }
       setTimeout(poll, POLL_MS);
     }
@@ -370,8 +401,7 @@
         if (!response.ok) throw new Error(await response.text());
       } catch (error) {
         pending = null;
-        $("status").textContent = `refused: ${error.message}`;
-        $("status").className = "status bad";
+        setStatus(`refused: ${error.message}`, true);
       }
     }
 
@@ -400,6 +430,7 @@
 
     drawDisk();
     poll();
+    connect();
     </script>
   </body>
 </html>

@@ -15,7 +15,8 @@ Gamma correction runs before the brightness cap, so equal steps of hue and satur
 
 The board joins the home Wi-Fi, answers `rainbow.local` over mDNS, and serves one page: the disk
 drawn with the firmware's own colour maths, both halves of the spiral's path (the one it is on in
-strong), and a dot where it stands, polled from `GET /state`. Sliders set turns, speed and
+strong), and a dot where it stands, pushed over a WebSocket (`GET /ws`) each step, at most about 30
+a second - polling `GET /state` only while the socket is down. Sliders set turns, speed and
 brightness; a button pauses. Settings reach the spiral through `POST /settings`, checked whole by
 `spiral::Settings::validate`.
 
@@ -39,5 +40,7 @@ brightness; a button pauses. Settings reach the spiral through `POST /settings`,
 - A programmer error halts with a backtrace on the console; there is no operating error to recover
   from.
 - The console is a log, never a control channel; the page is the one control.
+- The WebSocket only pushes; settings go through `POST /settings`, where bounds are checked.
+- Live pages are capped below the web tasks, so the page and settings always find a free task.
 - Settings live in RAM only: a reset returns to the defaults, and nothing the page sends is kept.
 - The console and the page never show the network's name or password.

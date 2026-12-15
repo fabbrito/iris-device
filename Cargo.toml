@@ -48,12 +48,14 @@ esp-println = { version = "0.19", default-features = false, features = [
 # port is plugged in, and the bridge would see nothing.
 esp-radio = { version = "=1.0.0-rc.0", features = ["esp32c6", "wifi", "unstable"] }
 esp-rtos = { version = "0.5", features = ["esp32c6", "embassy", "esp-radio"] }
-# The web server; json for the settings the page sends and the state it reads.
-picoserve = { version = "0.21", features = ["embassy", "json"] }
+# The web server; json for the settings and the state, ws for the live snapshots.
+picoserve = { version = "0.21", features = ["embassy", "json", "ws"] }
 # edge-mdns's randomness trait; esp-hal's RNG speaks only 0.6 and 0.9, so firmware adapts it.
 rand_core = "0.10"
 # no_std: the settings the page sends; the firmware decodes them with picoserve's serde-json-core.
 serde = { version = "1", default-features = false, features = ["derive"] }
+# The snapshots the page's WebSocket receives, as JSON text; picoserve's own json uses it too.
+serde-json-core = "0.6"
 # Test-only: the page's JSON, read on the host.
 serde_json = "1"
 smart-leds = "0.4"
