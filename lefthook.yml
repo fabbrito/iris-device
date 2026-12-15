@@ -23,3 +23,11 @@ pre-commit:
       glob: *workflow
       file_types: *file
       run: pinact run --fix=false --no-api {staged_files}
+    # The page: dprint's markup plugin formats the HTML, and hands its <script> to the
+    # typescript plugin and its <style> to malva (dprint.json). The template's dprint job
+    # globs only its own file kinds.
+    - name: dprint-html
+      glob: ["**/*.html"]
+      file_types: *file
+      run: dprint fmt --allow-no-files {staged_files}
+      stage_fixed: true
