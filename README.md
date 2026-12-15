@@ -26,7 +26,18 @@ make          # every target
 ## The board
 
 The board stays plugged into the Windows host; its UART port is shared over the network by the
-RFC2217 bridge (`esp_rfc2217_server`, run on the host). The default port is
+RFC2217 bridge. Start it on the host (needs [uv](https://docs.astral.sh/uv/); esptool's version
+follows `mise.toml`) and leave it open:
+
+```bash
+uvx --python 3.14 --from esptool==5.7.0 esp_rfc2217_server -v -p 4000 COM3
+```
+
+Replace `COM3` with the board's port. On Windows: Device Manager, **Ports (COM & LPT)**, the CH343
+entry; Windows may renumber it. On Linux or macOS it is a `/dev/tty*` device. No authentication:
+anyone who can reach the port can flash the board; Ctrl+C when done.
+
+The sandbox needs `localhost:4000` allowed in its network policy. The default port is
 `rfc2217://host.docker.internal:4000`; another one is `ESP_PORT=...`.
 
 ```bash
