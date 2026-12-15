@@ -1,3 +1,11 @@
+<p align="center">
+  <img
+    src=".github/assets/logo.png"
+    alt="iris-device mission patch: sunlight through a prism, a rainbow onto an LED"
+    width="240"
+  >
+</p>
+
 # iris-device
 
 Named for NASA's IRIS, the solar spectrograph that splits light into its colours - and for Iris, who
@@ -16,6 +24,7 @@ white centre and back. How to work here is `AGENTS.md`; what it is meant to be, 
 | `.config/`           | the commit gate: lefthook lanes, make lanes, mise pins           |
 | `mise.toml`          | the build's and the board's tools; Rust is `rust-toolchain.toml` |
 | `.github/workflows/` | CI: the gate and the image build                                 |
+| `.github/assets/`    | the logo                                                         |
 
 ## Setup
 
