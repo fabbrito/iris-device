@@ -1,0 +1,6 @@
+# GitHub-hosted labels newer than actionlint's own list (1.7.12 stops at
+# 24.04). Listed as known so the check stays on; drop each one once a pinned
+# actionlint knows it.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04-arm
