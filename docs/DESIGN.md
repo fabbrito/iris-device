@@ -13,17 +13,19 @@ Gamma correction runs before the brightness cap, so equal steps of hue and satur
 
 ## The page
 
-The board joins the home Wi-Fi and serves one page: the disk drawn with the firmware's own colour
-maths, both halves of the spiral's path (the one it is on in strong), and a dot where it stands,
-polled from `GET /state`. Sliders set turns, speed and brightness; a button pauses. Settings reach
-the spiral through `POST /settings`, checked whole by `spiral::Settings::validate`.
+The board joins the home Wi-Fi, answers `rainbow.local` over mDNS, and serves one page: the disk
+drawn with the firmware's own colour maths, both halves of the spiral's path (the one it is on in
+strong), and a dot where it stands, polled from `GET /state`. Sliders set turns, speed and
+brightness; a button pauses. Settings reach the spiral through `POST /settings`, checked whole by
+`spiral::Settings::validate`.
 
 ## The code
 
 - `crates/spiral` — the path: the colour at each step, the rim and centre marks, re-spacing to new
   turns without a jump, and the settings' bounds. Pure, so the host tests prove it.
 - `crates/firmware` — the board: Embassy tasks for the spiral (LED and console), the Wi-Fi station,
-  the IP stack, and the web server; `web/index.html` is the page, built into the image.
+  the IP stack, the web server, and the mDNS responder; `web/index.html` is the page, built into the
+  image.
 
 ## The hardware
 

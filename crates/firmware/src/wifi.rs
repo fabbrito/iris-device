@@ -22,8 +22,8 @@ const CREDENTIALS: Option<(&str, &str)> =
     };
 /// A dropped station waits this long before it rejoins.
 const RECONNECT_AFTER: Duration = Duration::from_secs(5);
-/// Sockets the stack holds: DHCP's, and one per web task.
-const SOCKETS: usize = web::TASKS + 1;
+/// Sockets the stack holds: DHCP's, mDNS's, and one per web task.
+const SOCKETS: usize = web::TASKS + 2;
 
 static STACK_RESOURCES: StaticCell<StackResources<SOCKETS>> = StaticCell::new();
 

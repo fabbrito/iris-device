@@ -14,6 +14,9 @@ test = false
 bench = false
 
 [dependencies]
+edge-mdns.workspace = true
+edge-nal.workspace = true
+edge-nal-embassy.workspace = true
 embassy-executor.workspace = true
 embassy-net.workspace = true
 embassy-sync.workspace = true
@@ -27,6 +30,7 @@ esp-println.workspace = true
 esp-radio.workspace = true
 esp-rtos.workspace = true
 picoserve.workspace = true
+rand_core.workspace = true
 serde.workspace = true
 smart-leds.workspace = true
 spiral = { path = "../spiral" }

@@ -11,9 +11,26 @@ publish = false
 [workspace.dependencies]
 # Build-only: crates/firmware/build.rs reads the Wi-Fi credentials from .env.
 dotenvy = "0.15"
+# mDNS: the board answers rainbow.local. edge-nal-embassy is its socket layer on embassy-net;
+# no defaults - they switch on IPv6, DNS and ICMP, which nothing here uses.
+edge-mdns = "0.9"
+edge-nal = "0.7"
+edge-nal-embassy = { version = "0.9", default-features = false, features = [
+    "proto-ipv4",
+    "medium-ethernet",
+    "udp",
+    "multicast",
+] }
 embassy-executor = "0.10"
-embassy-net = { version = "0.9", features = ["dhcpv4", "medium-ethernet", "tcp"] }
-embassy-sync = "0.9"
+embassy-net = { version = "0.9", features = [
+    "dhcpv4",
+    "medium-ethernet",
+    "tcp",
+    "udp",
+    "multicast",
+] }
+# 0.8, as edge-mdns and the radio stack: one version, one Signal type.
+embassy-sync = "0.8"
 embassy-time = "0.5"
 esp-alloc = { version = "0.12", features = ["esp32c6"] }
 esp-backtrace = { version = "0.21", features = ["esp32c6", "panic-handler", "println"] }
@@ -33,6 +50,8 @@ esp-radio = { version = "=1.0.0-rc.0", features = ["esp32c6", "wifi", "unstable"
 esp-rtos = { version = "0.5", features = ["esp32c6", "embassy", "esp-radio"] }
 # The web server; json for the settings the page sends and the state it reads.
 picoserve = { version = "0.21", features = ["embassy", "json"] }
+# edge-mdns's randomness trait; esp-hal's RNG speaks only 0.6 and 0.9, so firmware adapts it.
+rand_core = "0.10"
 # no_std: the settings the page sends; the firmware decodes them with picoserve's serde-json-core.
 serde = { version = "1", default-features = false, features = ["derive"] }
 # Test-only: the page's JSON, read on the host.

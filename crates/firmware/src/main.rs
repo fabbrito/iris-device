@@ -8,12 +8,14 @@
 //! - [`led`] — the spiral on the LED, and its console log;
 //! - [`wifi`] — the station, kept joined, and the IP stack;
 //! - [`web`] — the page, the state, the settings;
+//! - [`mdns`] — the board's name on the LAN, `rainbow.local`;
 //! - [`shared`] — where the spiral and the web meet.
 
 #![no_std]
 #![no_main]
 
 mod led;
+mod mdns;
 mod shared;
 mod web;
 mod wifi;
@@ -48,13 +50,14 @@ async fn main(spawner: Spawner) -> ! {
         park().await
     };
     web::start(spawner, stack);
+    mdns::start(spawner, stack);
 
     stack.wait_config_up().await;
     if let Some(config) = stack.config_v4() {
         println!(
-            "wifi: up at {}, page on port {}",
+            "wifi: up at {}, page at http://{}.local/",
             config.address,
-            web::HTTP_PORT
+            mdns::HOSTNAME
         );
     }
     park().await

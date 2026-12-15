@@ -57,8 +57,9 @@ WIFI_SSID=...
 WIFI_PASSWORD=...
 ```
 
-The console prints the board's address once it joins (`wifi: up at ...`); open it in a browser on
-the same network. Without `.env` the firmware builds LED-only.
+Once it joins, the page is at **http://rainbow.local/** (mDNS) on the same network; the console also
+prints the address (`wifi: up at ...`), for clients without mDNS. Without `.env` the firmware builds
+LED-only.
 
 | Route            | What                                                                       |
 | ---------------- | -------------------------------------------------------------------------- |

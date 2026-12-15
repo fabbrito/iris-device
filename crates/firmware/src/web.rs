@@ -19,7 +19,7 @@ use crate::{shared, spawn};
 
 /// Connections served at once: one per task. A browser opens a few in parallel.
 pub const TASKS: usize = 3;
-pub const HTTP_PORT: u16 = 80;
+const HTTP_PORT: u16 = 80;
 /// Per task: TCP's windows, and picoserve's request buffer.
 const TCP_BUFFER_BYTES: usize = 1024;
 const HTTP_BUFFER_BYTES: usize = 2048;
