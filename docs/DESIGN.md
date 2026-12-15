@@ -13,10 +13,10 @@ Gamma correction runs before the brightness cap, so equal steps of hue and satur
 
 ## The page
 
-The board joins the home Wi-Fi, answers `rainbow.local` over mDNS, and serves one page: the disk
-drawn with the firmware's own colour maths, both halves of the spiral's path (the one it is on in
-strong), and a dot where it stands, pushed over a WebSocket (`GET /ws`) each step, at most about 30
-a second - polling `GET /state` only while the socket is down. Sliders set turns, speed and
+The board joins the home Wi-Fi, answers `iris.local` over mDNS, and serves one page: the disk drawn
+with the firmware's own colour maths, both halves of the spiral's path (the one it is on in strong),
+and a dot where it stands, pushed over a WebSocket (`GET /ws`) each step, at most about 30 a
+second - polling `GET /state` only while the socket is down. Sliders set turns, speed and
 brightness; a button pauses. Settings reach the spiral through `POST /settings`, checked whole by
 `spiral::Settings::validate`.
 

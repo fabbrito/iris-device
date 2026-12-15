@@ -8,7 +8,7 @@
 //! - [`led`] — the spiral on the LED, and its console log;
 //! - [`wifi`] — the station, kept joined, and the IP stack;
 //! - [`web`] — the page, the state, the settings;
-//! - [`mdns`] — the board's name on the LAN, `rainbow.local`;
+//! - [`mdns`] — the board's name on the LAN, `iris.local`;
 //! - [`shared`] — where the spiral and the web meet.
 
 #![no_std]
@@ -35,7 +35,7 @@ const HEAP_BYTES: usize = 36 * 1024;
 #[esp_hal::main]
 async fn main(spawner: Spawner) -> ! {
     let peripherals = esp_hal::init(esp_hal::Config::default().with_cpu_clock(CpuClock::max()));
-    println!("esp32-c6-rainbow: starting");
+    println!("iris: starting");
 
     esp_alloc::heap_allocator!(#[ram(reclaimed)] size: esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE);
     esp_alloc::heap_allocator!(size: HEAP_BYTES);

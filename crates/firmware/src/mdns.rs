@@ -1,4 +1,4 @@
-//! The board answers `rainbow.local` on the LAN: an mDNS responder for its IPv4 address, so the
+//! The board answers `iris.local` on the LAN: an mDNS responder for its IPv4 address, so the
 //! page has a name that survives the router handing out another address after a reboot.
 
 use core::{
@@ -24,7 +24,7 @@ use esp_println::println;
 use crate::spawn;
 
 /// The name the board answers to, with `.local`.
-pub const HOSTNAME: &str = "rainbow";
+pub const HOSTNAME: &str = "iris";
 /// How long a peer may cache the answer.
 const TTL_SECS: u32 = 120;
 /// An mDNS packet fits one Ethernet frame.

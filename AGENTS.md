@@ -1,4 +1,4 @@
-# esp32-c6-rainbow
+# iris-device
 
 Firmware for the ESP32-C6 devkit's RGB LED: an HSV-disk spiral. What it is meant to be lives in
 `docs/DESIGN.md`; vocabulary is `docs/CONTEXT.md`.

@@ -11,7 +11,7 @@ publish = false
 [workspace.dependencies]
 # Build-only: crates/firmware/build.rs reads the Wi-Fi credentials from .env.
 dotenvy = "0.15"
-# mDNS: the board answers rainbow.local. edge-nal-embassy is its socket layer on embassy-net;
+# mDNS: the board answers iris.local. edge-nal-embassy is its socket layer on embassy-net;
 # no defaults - they switch on IPv6, DNS and ICMP, which nothing here uses.
 edge-mdns = "0.9"
 edge-nal = "0.7"

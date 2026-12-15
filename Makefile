@@ -4,7 +4,7 @@ include .config/make/dprint.mk
 include .config/make/rust.mk
 .DEFAULT_GOAL := help # base.mk defines `deps` first
 
-# esp32-c6-rainbow - targets. The gate's lanes: lefthook.yml on commit,
+# iris-device - targets. The gate's lanes: lefthook.yml on commit,
 # .config/make/*.mk over the whole tree.
 
 # The workflows' lanes: lefthook.yml's actionlint and pinact, over the tree.
@@ -41,8 +41,8 @@ ADVISORY = -W clippy::nursery \
 # The board, through the RFC2217 bridge on the Windows host (README). A board
 # on another port: make flash ESP_PORT=...
 ESP_PORT ?= rfc2217://host.docker.internal:4000?ign_set_control
-ELF = target/riscv32imac-unknown-none-elf/release/esp32-c6-rainbow
-IMAGE = target/esp32-c6-rainbow.bin
+ELF = target/riscv32imac-unknown-none-elf/release/iris
+IMAGE = target/iris.bin
 
 .PHONY: help build image flash monitor test lint advisory clean
 

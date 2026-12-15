@@ -1,4 +1,7 @@
-# esp32-c6-rainbow
+# iris-device
+
+Named for NASA's IRIS, the solar spectrograph that splits light into its colours - and for Iris, who
+carries the rainbow.
 
 Rust (`no_std`, esp-hal) firmware for the ESP32-C6 devkit's RGB LED: an HSV-disk spiral — rim to
 white centre and back. How to work here is `AGENTS.md`; what it is meant to be, `docs/DESIGN.md`.
@@ -57,7 +60,7 @@ WIFI_SSID=...
 WIFI_PASSWORD=...
 ```
 
-Once it joins, the page is at **http://rainbow.local/** (mDNS) on the same network; the console also
+Once it joins, the page is at **http://iris.local/** (mDNS) on the same network; the console also
 prints the address (`wifi: up at ...`), for clients without mDNS. Without `.env` the firmware builds
 LED-only.
 
