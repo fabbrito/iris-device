@@ -1,0 +1,6 @@
+# rustup reads this on every cargo call. RISC-V: stable Rust, no Espressif fork; the C6 is
+# riscv32imac, so the prebuilt core is enough - no build-std, no rust-src.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]
+targets = ["riscv32imac-unknown-none-elf"]

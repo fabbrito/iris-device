@@ -1,0 +1,63 @@
+[package]
+name = "esp32-c6-rainbow"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# A no_std, no_main binary has no test harness: without these, `cargo check
+# --all-targets` builds one and fails on the missing std.
+[[bin]]
+name = "esp32-c6-rainbow"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+esp-backtrace = { version = "0.20", features = ["esp32c6", "panic-handler", "println"] }
+esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c6"] }
+# esp-hal-smartled 0.18 requires esp-hal ~1.2, so every esp-* crate is the 1.2-era set.
+esp-hal = { version = "~1.2", features = ["esp32c6", "unstable"] }
+esp-hal-smartled = "0.18"
+# uart, not auto: the bridge is the CH343 on UART0; auto would pick USB-JTAG whenever the native
+# port is plugged in, and the bridge would see nothing.
+esp-println = { version = "0.18", default-features = false, features = [
+    "esp32c6",
+    "uart",
+    "critical-section",
+] }
+smart-leds = "0.4"
+
+# Adopted rules only - what `make lint` fails on. Everything still being vetted
+# lives in `make advisory`, which is advisory: skim it, promote what earns its
+# keep, and leave the rest there.
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+
+# DENY PANICS - an assertion on an infallible path is the crash that remains (docs/STYLE.md).
+unwrap_used = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+string_slice = "deny"
+panic_in_result_fn = "deny"
+unreachable = "deny"
+unimplemented = "deny"
+todo = "deny"
+unchecked_time_subtraction = "deny"
+exit = "deny"
+
+[profile.dev]
+opt-level = "s"
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1
+lto = "fat"
+# Symbols for esp-backtrace's addresses; the ELF keeps them, the flashed image does not.
+debug = 2

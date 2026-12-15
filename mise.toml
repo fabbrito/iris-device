@@ -1,0 +1,12 @@
+# This repo's own tools; the gate's are repokit's copies in .config/mise/conf.d/.
+# Pinned: a tool that drifts turns a green tree red with no edit. Rust is
+# rustup's, in rust-toolchain.toml. `make upgrade` bumps them, cooled.
+min_version = "2026.9"
+
+[tools]
+# Builds the flashable image only: it speaks serialport, never an rfc2217:// URL.
+"github:esp-rs/espflash" = "4.7.0"
+# Flashes over the RFC2217 bridge; pyserial's URL handlers are what reach it.
+"pipx:esptool" = "5.7.0"
+# `make monitor`'s console; the same pyserial esptool reaches the bridge with.
+"pipx:pyserial" = "3.5"

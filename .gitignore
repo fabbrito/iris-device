@@ -1,0 +1,21 @@
+# target
+/target
+
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# flash dumps: a board's whole flash carries its MAC and whatever NVS holds
+*.flash.bin
+/backup/
+
+# scratch, local plans
+.tmp/
+.plans/
+
+# editor junk
+.DS_Store
+*.swp
