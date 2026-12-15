@@ -13,6 +13,7 @@ publish = false
 dotenvy = "0.15"
 embassy-executor = "0.10"
 embassy-net = { version = "0.9", features = ["dhcpv4", "medium-ethernet", "tcp"] }
+embassy-sync = "0.9"
 embassy-time = "0.5"
 esp-alloc = { version = "0.12", features = ["esp32c6"] }
 esp-backtrace = { version = "0.21", features = ["esp32c6", "panic-handler", "println"] }
@@ -30,6 +31,12 @@ esp-println = { version = "0.19", default-features = false, features = [
 # port is plugged in, and the bridge would see nothing.
 esp-radio = { version = "=1.0.0-rc.0", features = ["esp32c6", "wifi", "unstable"] }
 esp-rtos = { version = "0.5", features = ["esp32c6", "embassy", "esp-radio"] }
+# The web server; json for the settings the page sends and the state it reads.
+picoserve = { version = "0.21", features = ["embassy", "json"] }
+# no_std: the settings the page sends; the firmware decodes them with picoserve's serde-json-core.
+serde = { version = "1", default-features = false, features = ["derive"] }
+# Test-only: the page's JSON, read on the host.
+serde_json = "1"
 smart-leds = "0.4"
 static_cell = "2.1"
 

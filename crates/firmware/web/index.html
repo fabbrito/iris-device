@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>esp32-c6-rainbow</title>
+<style>
+  :root { color-scheme: dark; --bg: #111316; --panel: #1b1e23; --line: #2c3038; --text: #e6e8eb; --dim: #8b919a; --accent: #7aa2f7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px; display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) 320px; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  h1 { grid-column: 1 / -1; margin: 0; font-size: 20px; font-weight: 600; }
+  h1 small { color: var(--dim); font-weight: 400; margin-left: 8px; }
+  .disk { position: relative; aspect-ratio: 1; width: 100%; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 14px; align-content: start; }
+  .now { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; }
+  .swatch { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--line); }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-variant-numeric: tabular-nums; }
+  .facts dt { color: var(--dim); }
+  .facts dd { margin: 0; }
+  label { display: grid; gap: 4px; }
+  label span { display: flex; justify-content: space-between; color: var(--dim); }
+  label output { color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: #262a31; color: var(--text); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .status { font-size: 13px; color: var(--dim); }
+  .status.bad { color: #f7768e; }
+  .legend { font-size: 13px; color: var(--dim); display: flex; gap: 14px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 18px; height: 0; border-top: 2px solid #fff; vertical-align: middle; margin-right: 6px; }
+  .legend i.out { border-top-style: dashed; }
+</style>
+</head>
+<body>
+<main>
+  <h1>HSV-disk spiral <small>ESP32-C6</small></h1>
+
+  <div>
+    <div class="disk">
+      <canvas id="disk"></canvas>
+      <canvas id="path"></canvas>
+    </div>
+    <p class="legend"><span><i></i>inward, rim to centre</span><span><i class="out"></i>outward, centre to rim</span></p>
+  </div>
+
+  <section class="panel">
+    <div class="now">
+      <div class="swatch" id="swatch"></div>
+      <dl class="facts">
+        <dt>phase</dt><dd id="phase">-</dd>
+        <dt>step</dt><dd id="step">-</dd>
+        <dt>hue</dt><dd id="hue">-</dd>
+        <dt>sat</dt><dd id="sat">-</dd>
+      </dl>
+    </div>
+
+    <label><span>turns, rim to centre <output id="half_turns_out"></output></span>
+      <input type="range" id="half_turns" min="1" max="16" step="1"></label>
+    <label><span>one turn takes <output id="step_ms_out"></output></span>
+      <input type="range" id="step_ms" min="0" max="1000" step="1"></label>
+    <label><span>brightness <output id="brightness_out"></output></span>
+      <input type="range" id="brightness" min="0" max="255" step="1"></label>
+    <button id="pause">Pause</button>
+    <div class="status" id="status">connecting...</div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const TURN_STEPS = 256;
+const MIN_STEP_MS = 5, MAX_STEP_MS = 1000;
+const POLL_MS = 150;
+const SEND_AFTER_MS = 120;
+
+const $ = (id) => document.getElementById(id);
+const diskCanvas = $("disk"), pathCanvas = $("path");
+let state = null;          // the board's last /state
+let pending = null;        // settings sent or being edited, until the board echoes them
+let sendTimer = 0;
+
+// smart-leds' hsv2rgb, as the firmware runs it, so the page shows the LED's colours.
+function hsv2rgb(hue, sat, val) {
+  const f = ((hue * 2) % 85) * 3;
+  const p = Math.floor(val * (255 - sat) / 255);
+  const q = Math.floor(val * (255 - Math.floor(sat * f / 255)) / 255);
+  const t = Math.floor(val * (255 - Math.floor(sat * (255 - f) / 255)) / 255);
+  if (hue <= 42) return [val, t, p];
+  if (hue <= 84) return [q, val, p];
+  if (hue <= 127) return [p, val, t];
+  if (hue <= 169) return [p, q, val];
+  if (hue <= 212) return [t, p, val];
+  if (hue <= 254) return [val, p, q];
+  return [val, t, p];
+}
+
+// The spiral crate's colour at a step: hue the angle, saturation the radius.
+function colorAt(step, halfTurns) {
+  const half = halfTurns * TURN_STEPS;
+  return { hue: step % TURN_STEPS, sat: Math.floor(Math.abs(step - half) * 255 / half) };
+}
+
+// Hue 0 at the top, turning clockwise; saturation 255 on the rim, 0 at the centre.
+function point(hue, sat, size) {
+  const angle = -Math.PI / 2 + (hue / TURN_STEPS) * 2 * Math.PI;
+  const radius = (sat / 255) * (size / 2 - 6);
+  return [size / 2 + radius * Math.cos(angle), size / 2 + radius * Math.sin(angle)];
+}
+
+function fit(canvas) {
+  const size = Math.round(canvas.clientWidth * devicePixelRatio);
+  if (canvas.width !== size) { canvas.width = size; canvas.height = size; return true; }
+  return false;
+}
+
+function drawDisk() {
+  if (!fit(diskCanvas)) return;
+  const size = diskCanvas.width, ctx = diskCanvas.getContext("2d");
+  const image = ctx.createImageData(size, size), c = size / 2, r = size / 2 - 6;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = x - c, dy = y - c, d = Math.hypot(dx, dy);
+      if (d > r) continue;
+      let turn = (Math.atan2(dy, dx) + Math.PI / 2) / (2 * Math.PI);
+      if (turn < 0) turn += 1;
+      const [red, green, blue] = hsv2rgb(Math.floor(turn * TURN_STEPS) % TURN_STEPS, Math.round((d / r) * 255), 255);
+      const i = (y * size + x) * 4;
+      image.data[i] = red; image.data[i + 1] = green; image.data[i + 2] = blue; image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+function drawPath() {
+  fit(pathCanvas);
+  const size = pathCanvas.width, ctx = pathCanvas.getContext("2d");
+  ctx.clearRect(0, 0, size, size);
+  if (!state) return;
+  const { half_turns } = state.settings, half = half_turns * TURN_STEPS, cycle = 2 * half;
+  const lw = Math.max(1, size / 400);
+
+  const stroke = (from, to, dash, alpha) => {
+    ctx.beginPath();
+    for (let s = from; s <= to; s++) {
+      const { hue, sat } = colorAt(s % cycle, half_turns);
+      const [x, y] = point(hue, sat, size);
+      s === from ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.setLineDash(dash ? [6 * lw, 5 * lw] : []);
+    ctx.strokeStyle = `rgba(17, 19, 22, ${alpha})`;
+    ctx.lineWidth = 2 * lw;
+    ctx.stroke();
+  };
+  const inward = state.step < half;
+  // The half the spiral is on, strong; the other, faint.
+  stroke(0, half, false, inward ? 0.85 : 0.3);
+  stroke(half, cycle, true, inward ? 0.3 : 0.85);
+
+  const [x, y] = point(state.hue, state.sat, size);
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(x, y, 9 * lw, 0, 2 * Math.PI);
+  ctx.fillStyle = `rgb(${state.rgb.join(",")})`;
+  ctx.fill();
+  ctx.lineWidth = 3 * lw;
+  ctx.strokeStyle = "#111316";
+  ctx.stroke();
+  ctx.lineWidth = 1.5 * lw;
+  ctx.strokeStyle = "#fff";
+  ctx.stroke();
+}
+
+// The speed slider is logarithmic: equal moves feel like equal changes, 5 ms to 1 s a step.
+const sliderToMs = (v) => Math.round(MIN_STEP_MS * Math.pow(MAX_STEP_MS / MIN_STEP_MS, v / 1000));
+const msToSlider = (ms) => Math.round(1000 * Math.log(ms / MIN_STEP_MS) / Math.log(MAX_STEP_MS / MIN_STEP_MS));
+const turnTime = (ms) => {
+  const s = (ms * TURN_STEPS) / 1000;
+  return s < 60 ? `${s.toFixed(s < 10 ? 1 : 0)} s` : `${(s / 60).toFixed(1)} min`;
+};
+
+function showSettings(settings) {
+  $("half_turns").value = settings.half_turns;
+  $("half_turns_out").textContent = settings.half_turns;
+  $("step_ms").value = msToSlider(settings.step_ms);
+  $("step_ms_out").textContent = turnTime(settings.step_ms);
+  $("brightness").value = settings.brightness;
+  $("brightness_out").textContent = settings.brightness;
+  $("pause").textContent = settings.paused ? "Resume" : "Pause";
+}
+
+function showState() {
+  const { settings, step, cycle_steps, hue, sat, rgb } = state;
+  $("swatch").style.background = `rgb(${rgb.join(",")})`;
+  $("phase").textContent = settings.paused ? "paused" : step < cycle_steps / 2 ? "inward" : "outward";
+  $("step").textContent = `${step} / ${cycle_steps}`;
+  $("hue").textContent = hue;
+  $("sat").textContent = sat;
+  if (!pending) showSettings(settings);
+  drawPath();
+}
+
+const same = (a, b) => a.half_turns === b.half_turns && a.step_ms === b.step_ms && a.brightness === b.brightness && a.paused === b.paused;
+
+async function poll() {
+  try {
+    const response = await fetch("/state", { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    state = await response.json();
+    if (pending && !sendTimer && same(pending, state.settings)) pending = null;
+    $("status").textContent = "live";
+    $("status").className = "status";
+    showState();
+  } catch (error) {
+    $("status").textContent = `board unreachable (${error.message})`;
+    $("status").className = "status bad";
+  }
+  setTimeout(poll, POLL_MS);
+}
+
+async function send() {
+  sendTimer = 0;
+  const settings = { ...pending };
+  try {
+    const response = await fetch("/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(settings),
+    });
+    if (!response.ok) throw new Error(await response.text());
+  } catch (error) {
+    pending = null;
+    $("status").textContent = `refused: ${error.message}`;
+    $("status").className = "status bad";
+  }
+}
+
+function edit(change) {
+  if (!state) return;
+  pending = { ...(pending || state.settings), ...change };
+  showSettings(pending);
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(send, SEND_AFTER_MS);
+}
+
+$("half_turns").addEventListener("input", (e) => edit({ half_turns: Number(e.target.value) }));
+$("step_ms").addEventListener("input", (e) => edit({ step_ms: sliderToMs(Number(e.target.value)) }));
+$("brightness").addEventListener("input", (e) => edit({ brightness: Number(e.target.value) }));
+$("pause").addEventListener("click", () => state && edit({ paused: !(pending || state.settings).paused }));
+addEventListener("resize", () => { drawDisk(); drawPath(); });
+
+drawDisk();
+poll();
+</script>
+</body>
+</html>

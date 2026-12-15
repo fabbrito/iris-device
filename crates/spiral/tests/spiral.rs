@@ -94,3 +94,32 @@ fn rejects_no_turns() {
 fn rejects_too_many_turns() {
     let _ = Spiral::new(MAX_HALF_TURNS + 1);
 }
+
+#[test]
+fn respacing_keeps_the_hue_and_the_share_walked() {
+    for from in 1..=MAX_HALF_TURNS {
+        for to in 1..=MAX_HALF_TURNS {
+            let mut spiral = Spiral::new(from);
+            for step in 0..spiral.cycle_steps() {
+                let (hue, share) = (
+                    spiral.color().hue,
+                    f64::from(step) / f64::from(spiral.cycle_steps()),
+                );
+                let mut respaced = spiral;
+                respaced.set_half_turns(to);
+                assert_eq!(respaced.half_turns(), to);
+                assert_eq!(respaced.color().hue, hue, "{from} -> {to} at {step}");
+                let respaced_share = f64::from(respaced.step()) / f64::from(respaced.cycle_steps());
+                // At most half a turn of the new cycle off, measured around the loop.
+                let half_turn = f64::from(TURN_STEPS / 2) / f64::from(respaced.cycle_steps());
+                let off = (respaced_share - share).abs();
+                let off = off.min(1.0 - off);
+                assert!(
+                    off <= half_turn + 1e-9,
+                    "{from} -> {to} at {step}: off {off}"
+                );
+                spiral.advance();
+            }
+        }
+    }
+}

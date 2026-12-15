@@ -3,10 +3,14 @@
 //! Hue is the disk's angle, saturation its radius. The cycle starts on the rim, turns inward to
 //! the white centre over `half_turns` turns, then back out over as many, and wraps.
 //!
-//! No hardware here: the firmware shows the colour, the host tests prove the path.
+//! No hardware here: the firmware shows the colour, the host tests prove the path. The
+//! [`Settings`] the web page sends are checked here too.
 
 #![no_std]
 
+mod settings;
+
+pub use settings::{Settings, SettingsError};
 pub use smart_leds::hsv::Hsv;
 
 /// One turn is every hue `Hsv` can name.
@@ -47,6 +51,11 @@ impl Spiral {
             half_turns,
             step: 0,
         }
+    }
+
+    #[must_use]
+    pub const fn half_turns(&self) -> u32 {
+        self.half_turns
     }
 
     #[must_use]
@@ -99,5 +108,28 @@ impl Spiral {
     /// One step along; the last step wraps to the rim.
     pub fn advance(&mut self) {
         self.step = (self.step + 1) % self.cycle_steps();
+    }
+
+    /// Re-spaces the spiral to `half_turns`, keeping the hue and, within half a turn, the share
+    /// of the cycle walked: the LED does not jump. The cycle is a loop - its end is its start -
+    /// so the nearest step may wrap.
+    ///
+    /// # Panics
+    ///
+    /// When `half_turns` is outside `1..=MAX_HALF_TURNS`, as [`Spiral::new`].
+    pub fn set_half_turns(&mut self, half_turns: u32) {
+        let mut next = Self::new(half_turns);
+        let hue = i64::from(self.step % TURN_STEPS);
+        let (from, to) = (i64::from(self.half_turns), i64::from(half_turns));
+        let turn = i64::from(TURN_STEPS);
+        // The same share of the new cycle is step * to / from; the nearest step with this hue is
+        // a whole number of turns from the hue, rounded - all scaled by `from` to stay integer.
+        let scaled = i64::from(self.step) * to - hue * from;
+        let turns = (scaled + turn / 2 * from)
+            .div_euclid(turn * from)
+            .rem_euclid(2 * to);
+        next.step = (turns * turn + hue) as u32;
+        assert!(next.step < next.cycle_steps());
+        *self = next;
     }
 }

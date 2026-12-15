@@ -27,6 +27,10 @@ settings are the maintainer's.
 The bridge takes one connection: an agent never flashes while the maintainer's monitor is open. A
 port that refuses is busy — ask, never kill what holds it.
 
+The board's page is reachable from the sandbox when its network policy allows the board's address.
+An agent may read `/state` and post settings to test a change, and leaves the defaults behind. The
+address comes from the console, never from git.
+
 ## Guardrails
 
 - Credentials never enter git — env, or a file `.gitignore` already covers.

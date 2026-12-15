@@ -21,4 +21,10 @@ Vocabulary. Name things in code, commits and issues by these terms.
 - **Image** — the one file flashed at `0x0`: bootloader, partition table, app.
 - **Console** — the board's UART output, read through the bridge.
 
+## The page
+
+- **Page** — the web page the board serves: the disk, the spiral's path, the controls.
+- **Settings** — what the page may change: turns per half, step time, brightness, paused.
+- **Snapshot** — what `GET /state` answers: the settings in force and where the spiral stands.
+
 _Avoid_: "rainbow" for the cycle — the rim alone is the rainbow. "Ring" for the rim.

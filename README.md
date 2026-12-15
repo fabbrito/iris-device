@@ -48,8 +48,26 @@ make monitor  # console; Ctrl+] quits, Ctrl+T Ctrl+R twice resets the board
 
 The bridge takes one connection: quit the monitor before flashing.
 
-Tune the effect with the constants at the top of `crates/firmware/src/main.rs`: `STEP_MS` (speed),
-`HALF_TURNS` (turns from rim to centre), `BRIGHTNESS`.
+## Wi-Fi and the page
+
+Put the network in `.env` (git-ignored) before `make flash`:
+
+```bash
+WIFI_SSID=...
+WIFI_PASSWORD=...
+```
+
+The console prints the board's address once it joins (`wifi: up at ...`); open it in a browser on
+the same network. Without `.env` the firmware builds LED-only.
+
+| Route            | What                                                                       |
+| ---------------- | -------------------------------------------------------------------------- |
+| `GET /`          | the page: the disk, the spiral's path, where it stands, the settings       |
+| `GET /state`     | JSON: settings in force, step, cycle length, hue, saturation, RGB          |
+| `POST /settings` | JSON `{half_turns, step_ms, brightness, paused}`; 400 with a reason if not |
+
+No login: anyone on the network can steer it. Settings are not saved; a reset starts from
+`spiral::Settings::DEFAULT`.
 
 ## Quality
 

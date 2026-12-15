@@ -11,11 +11,19 @@ is a whole number of turns, so the wrap is seamless.
 
 Gamma correction runs before the brightness cap, so equal steps of hue and saturation look equal.
 
+## The page
+
+The board joins the home Wi-Fi and serves one page: the disk drawn with the firmware's own colour
+maths, both halves of the spiral's path (the one it is on in strong), and a dot where it stands,
+polled from `GET /state`. Sliders set turns, speed and brightness; a button pauses. Settings reach
+the spiral through `POST /settings`, checked whole by `spiral::Settings::validate`.
+
 ## The code
 
-- `crates/spiral` — the path: the colour at each step, the rim and centre marks. Pure, so the host
-  tests prove the geometry (seamless hue, saturation closing then opening, the wrap).
-- `crates/firmware` — the board: shows the spiral's colour on the LED, logs to the console.
+- `crates/spiral` — the path: the colour at each step, the rim and centre marks, re-spacing to new
+  turns without a jump, and the settings' bounds. Pure, so the host tests prove it.
+- `crates/firmware` — the board: Embassy tasks for the spiral (LED and console), the Wi-Fi station,
+  the IP stack, and the web server; `web/index.html` is the page, built into the image.
 
 ## The hardware
 
@@ -28,4 +36,6 @@ Gamma correction runs before the brightness cap, so equal steps of hue and satur
 - The firmware never writes flash at runtime; the image is the only state.
 - A programmer error halts with a backtrace on the console; there is no operating error to recover
   from.
-- The console is a log, never a control channel — until a design says otherwise.
+- The console is a log, never a control channel; the page is the one control.
+- Settings live in RAM only: a reset returns to the defaults, and nothing the page sends is kept.
+- The console and the page never show the network's name or password.
