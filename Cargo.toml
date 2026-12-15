@@ -9,20 +9,29 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+# Build-only: crates/firmware/build.rs reads the Wi-Fi credentials from .env.
+dotenvy = "0.15"
+embassy-executor = "0.10"
+embassy-net = { version = "0.9", features = ["dhcpv4", "medium-ethernet", "tcp"] }
+embassy-time = "0.5"
+esp-alloc = { version = "0.12", features = ["esp32c6"] }
 esp-backtrace = { version = "0.21", features = ["esp32c6", "panic-handler", "println"] }
 esp-bootloader-esp-idf = { version = "0.7", features = ["esp32c6"] }
 esp-hal = { version = "~1.3", features = ["esp32c6", "unstable"] }
 # esp-hal 1.3 support is merged upstream (#80) but not released: pinned to that commit until 0.19
 # reaches crates.io.
 esp-hal-smartled = { git = "https://github.com/esp-rs/esp-hal-community", rev = "0bac6e5b5410369d6bd63e7a270efdd834670db4" }
-# uart, not auto: the bridge is the CH343 on UART0; auto would pick USB-JTAG whenever the native
-# port is plugged in, and the bridge would see nothing.
 esp-println = { version = "0.19", default-features = false, features = [
     "esp32c6",
     "uart",
     "critical-section",
 ] }
+# uart, not auto: the bridge is the CH343 on UART0; auto would pick USB-JTAG whenever the native
+# port is plugged in, and the bridge would see nothing.
+esp-radio = { version = "=1.0.0-rc.0", features = ["esp32c6", "wifi", "unstable"] }
+esp-rtos = { version = "0.5", features = ["esp32c6", "embassy", "esp-radio"] }
 smart-leds = "0.4"
+static_cell = "2.1"
 
 # Adopted rules only - what `make lint` fails on. Everything still being vetted
 # lives in `make advisory`, which is advisory: skim it, promote what earns its
