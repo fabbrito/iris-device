@@ -7,7 +7,11 @@
 #![no_main]
 
 use esp_backtrace as _;
-use esp_hal::{delay::Delay, rmt::Rmt, time::Rate};
+use esp_hal::{
+    delay::Delay,
+    rmt::{Rmt, RmtConfig, TxConfig},
+    time::Rate,
+};
 use esp_hal_smartled::{RmtSmartLeds, buffer_size, color_order};
 use esp_println::println;
 use smart_leds::{
@@ -28,7 +32,7 @@ const HALF_TURNS: u32 = 3;
 const HALF_STEPS: u32 = HALF_TURNS * TURN_STEPS;
 const CYCLE_STEPS: u32 = 2 * HALF_STEPS;
 const LOG_EVERY_STEPS: u32 = 16;
-/// RMT's source clock; WS2812 pulse widths are counted in its ticks.
+/// The LED channel's tick rate; WS2812 pulse widths are counted in its ticks.
 const RMT_FREQUENCY_MHZ: u32 = 80;
 
 const _: () = assert!(HALF_STEPS > 0);
@@ -42,17 +46,23 @@ fn main() -> ! {
 
     // A rejected clock, channel or pin is a wiring mistake in this file, never an operating
     // error: crash, and esp-backtrace prints why.
-    let rmt_frequency = Rate::from_mhz(RMT_FREQUENCY_MHZ);
-    let rmt = match Rmt::new(peripherals.RMT, rmt_frequency) {
+    let rmt = match Rmt::new(peripherals.RMT, RmtConfig::default()) {
         Ok(rmt) => rmt,
-        Err(error) => panic!("RMT rejects {RMT_FREQUENCY_MHZ} MHz: {error:?}"),
+        Err(error) => panic!("RMT rejects its default config: {error:?}"),
+    };
+    let tick_rate = Rate::from_mhz(RMT_FREQUENCY_MHZ);
+    let channel = match rmt.tx_channel(
+        peripherals.RMT_CH0,
+        TxConfig::default().with_tick_rate(tick_rate),
+    ) {
+        Ok(channel) => channel,
+        Err(error) => panic!("RMT channel 0 rejects {RMT_FREQUENCY_MHZ} MHz: {error:?}"),
     };
     let mut led =
         match RmtSmartLeds::<{ buffer_size::<RGB8>(LED_COUNT) }, _, RGB8, color_order::Grb>::new(
             esp_hal_smartled::WS2812_TIMING,
-            rmt.channel0,
+            channel,
             peripherals.GPIO8,
-            rmt_frequency,
         ) {
             Ok(led) => led,
             Err(error) => panic!("LED driver rejects RMT channel 0 on GPIO8: {error:?}"),

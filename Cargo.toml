@@ -14,14 +14,15 @@ test = false
 bench = false
 
 [dependencies]
-esp-backtrace = { version = "0.20", features = ["esp32c6", "panic-handler", "println"] }
-esp-bootloader-esp-idf = { version = "0.6", features = ["esp32c6"] }
-# esp-hal-smartled 0.18 requires esp-hal ~1.2, so every esp-* crate is the 1.2-era set.
-esp-hal = { version = "~1.2", features = ["esp32c6", "unstable"] }
-esp-hal-smartled = "0.18"
+esp-backtrace = { version = "0.21", features = ["esp32c6", "panic-handler", "println"] }
+esp-bootloader-esp-idf = { version = "0.7", features = ["esp32c6"] }
+esp-hal = { version = "~1.3", features = ["esp32c6", "unstable"] }
+# esp-hal 1.3 support is merged upstream (#80) but not released: pinned to that commit until 0.19
+# reaches crates.io.
+esp-hal-smartled = { git = "https://github.com/esp-rs/esp-hal-community", rev = "0bac6e5b5410369d6bd63e7a270efdd834670db4" }
 # uart, not auto: the bridge is the CH343 on UART0; auto would pick USB-JTAG whenever the native
 # port is plugged in, and the bridge would see nothing.
-esp-println = { version = "0.18", default-features = false, features = [
+esp-println = { version = "0.19", default-features = false, features = [
     "esp32c6",
     "uart",
     "critical-section",
