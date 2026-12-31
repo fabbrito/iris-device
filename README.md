@@ -1,7 +1,7 @@
 <p align="center">
   <img
     src=".github/assets/logo.png"
-    alt="iris-device mission patch: sunlight through a prism, a rainbow onto an LED"
+    alt="iris-device mission patch: an ESP32-C6 locked in a steel chamber, its LED's colors kept inside, one cable out"
     width="240"
   >
 </p>
